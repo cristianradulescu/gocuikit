@@ -1,0 +1,9 @@
+# Test and coverage output
+coverage.out
+*.test
+
+# Local Go workspaces
+go.work
+go.work.sum
+dev.work
+dev.work.sum
