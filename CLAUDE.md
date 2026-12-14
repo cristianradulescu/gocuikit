@@ -37,6 +37,11 @@ Run `make check` after every change.
     filter, selection kept by key).
   - `text.go`, `wrap.go`: text helpers; `editor.go`: `FieldEditor`;
     `minsize.go`; `background.go`; `layout.go`; `clipboard.go`.
+  - `theme.go`, `theme_presets.go`: `ThemeConfig` (lazygit's gui.theme
+    keys) and `Theme`; `config.go`: `LoadConfig` (YAML), `Config` with the
+    user's named themes, `ConfigDir`.
+- `examples/config`: example config file and theme file;
+  `TestExampleConfig` loads them, so keep them valid.
   - `example_test.go`: runnable examples shown in the package docs; keep
     them in step with the README.
 - `termsafe`: makes untrusted text safe to print. Standard library only, so
@@ -50,7 +55,8 @@ Run `make check` after every change.
 - Generic only: no feature that serves a single kind of application
   belongs here. Application-specific pieces stay in the application.
 - Dependencies: gocui (pinned to a master pseudo-version; never
-  `go get @latest`, which resolves to the 2016 v0.3.0 tag) and uniseg;
+  `go get @latest`, which resolves to the 2016 v0.3.0 tag), uniseg and
+  go.yaml.in/yaml/v3 (config files);
   tcell (already required by gocui) only in tests, for replayed key
   events. Ask before adding any other. Tests use plain `testing`.
 - Text helpers measure width with uniseg, never `len` or rune counts, and

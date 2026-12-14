@@ -3,6 +3,7 @@ package gocuikit
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -84,16 +85,53 @@ func DefaultTheme() *Theme {
 }
 
 // Theme parses the config over its Preset, if any, and DefaultTheme. The
-// error names every key that does not parse.
-func (c ThemeConfig) Theme() (*Theme, error) {
-	if c.Preset != "" {
-		p, ok := ThemePreset(c.Preset)
-		if !ok {
-			return nil, fmt.Errorf("theme: preset: unknown theme %q (known: %s)", c.Preset, strings.Join(ThemeNames(), ", "))
+// error names every key that does not parse. Only built-in presets are
+// known here; Config.ResolveTheme also knows the user's own themes.
+func (c ThemeConfig) Theme() (*Theme, error) { return resolveTheme(c, nil) }
+
+// resolveTheme parses top over the chain of themes its Preset names:
+// custom themes (each may name another in its own Preset), ending at a
+// built-in preset or at DefaultTheme.
+func resolveTheme(top ThemeConfig, custom map[string]ThemeConfig) (*Theme, error) {
+	type layer struct {
+		prefix string // names the layer in errors
+		c      ThemeConfig
+	}
+	layers := []layer{{"theme", top}}
+	var chain []string
+	for name := top.Preset; name != ""; {
+		from := layers[len(layers)-1].prefix
+		if c, ok := custom[name]; ok {
+			if slices.Contains(chain, name) {
+				return nil, fmt.Errorf("%s: preset: themes refer to each other: %s -> %s", from, strings.Join(chain, " -> "), name)
+			}
+			chain = append(chain, name)
+			layers = append(layers, layer{"themes." + name, c})
+			name = c.Preset
+			continue
 		}
-		c = p.Merge(c)
+		p, ok := ThemePreset(name)
+		if !ok {
+			known := append(ThemeNames(), slices.Sorted(maps.Keys(custom))...)
+			return nil, fmt.Errorf("%s: preset: unknown theme %q (known: %s)", from, name, strings.Join(known, ", "))
+		}
+		layers = append(layers, layer{"theme " + name, p})
+		break
 	}
 	t := DefaultTheme()
+	var errs []error
+	for _, l := range slices.Backward(layers) {
+		errs = append(errs, l.c.parseInto(t, l.prefix)...)
+	}
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	return t, nil
+}
+
+// parseInto sets on t every key that c sets, and returns an error,
+// prefixed with prefix, for each key that does not parse.
+func (c ThemeConfig) parseInto(t *Theme, prefix string) []error {
 	var errs []error
 	set := func(key string, names []string, bg bool, dst *Style) {
 		if len(names) == 0 {
@@ -101,7 +139,7 @@ func (c ThemeConfig) Theme() (*Theme, error) {
 		}
 		s, err := parseStyle(names, bg)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("theme: %s: %w", key, err))
+			errs = append(errs, fmt.Errorf("%s: %s: %w", prefix, key, err))
 			return
 		}
 		*dst = s
@@ -114,10 +152,7 @@ func (c ThemeConfig) Theme() (*Theme, error) {
 	set("defaultFgColor", c.DefaultFgColor, false, &t.DefaultText)
 	set("dangerColor", c.DangerColor, false, &t.Danger)
 	set("commandColor", c.CommandColor, false, &t.Command)
-	if err := errors.Join(errs...); err != nil {
-		return nil, err
-	}
-	return t, nil
+	return errs
 }
 
 // Merge returns c with every key that is set in over replaced by over's.

@@ -3,6 +3,8 @@ package gocuikit_test
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/jesseduffield/gocui"
@@ -147,4 +149,48 @@ func ExampleThemeNames() {
 	// [catppuccin-frappe catppuccin-latte catppuccin-macchiato catppuccin-mocha dracula gruvbox-dark nord tokyonight tokyonight-day tokyonight-moon tokyonight-storm]
 	// "\x1b[1;35mfocused\x1b[0m"
 	// "\x1b[48;2;40;52;87mselected\x1b[0m"
+}
+
+// An app reads its YAML config file, with a theme of the user's own that
+// starts from a built-in one. In a real app dir is
+// gocuikit.ConfigDir("myapp"), ~/.config/myapp on Linux.
+func ExampleLoadConfig() {
+	dir, err := os.MkdirTemp("", "example")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	_ = os.WriteFile(filepath.Join(dir, "config.yml"), []byte(`
+refresh: 5
+theme:
+  preset: mine
+themes:
+  mine:
+    preset: nord
+    activeBorderColor: [yellow, bold]
+`), 0o644)
+
+	type config struct {
+		gocuikit.Config `yaml:",inline"`
+		Refresh         int `yaml:"refresh"`
+	}
+	cfg := config{Refresh: 2} // defaults first: the file overrides them
+	if err := gocuikit.LoadConfig(filepath.Join(dir, "config.yml"), &cfg); err != nil {
+		panic(err) // names the file and line; a missing file is no error
+	}
+	// Themes can also live in files of their own: themes/<name>.yml.
+	if err := cfg.LoadThemes(filepath.Join(dir, "themes")); err != nil {
+		panic(err)
+	}
+	theme, err := cfg.ResolveTheme()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(cfg.Refresh)
+	fmt.Printf("%q\n", theme.ActiveBorder.Render("focused"))
+	fmt.Printf("%q\n", theme.Options.Render("? help")) // from nord
+	// Output:
+	// 5
+	// "\x1b[1;33mfocused\x1b[0m"
+	// "\x1b[38;2;129;161;193m? help\x1b[0m"
 }

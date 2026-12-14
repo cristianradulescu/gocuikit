@@ -28,6 +28,10 @@ pieces most lazygit-style tools end up writing themselves:
   from the app's own config file into `ThemeConfig` and applied to the
   frames, the app's views and the popups. Built-in presets: Catppuccin,
   Tokyo Night, Dracula, Gruvbox, Nord. See [Theming](#theming).
+- **Config files**: `LoadConfig` reads the app's YAML config file
+  (`~/.config/<app>/config.yml`) into the app's own struct, which embeds
+  `Config` for the theme and the user's own named themes. See
+  [Config files](#config-files).
 - **Odds and ends**: `FieldEditor` (single-line input), `MinSize` (terminal
   too small notice), `Background` (work off the UI goroutine), `Copy`
   (clipboard through wl-copy/xclip/xsel or OSC 52), and view helpers
@@ -106,8 +110,8 @@ the package documentation (`go doc -all github.com/cristianradulescu/gocuikit`).
 ## Theming
 
 `ThemeConfig` holds the colours as a config file has them, with yaml,
-json and toml tags; embed it in your config struct and decode with the
-library you already use:
+json and toml tags. Read it with [`LoadConfig`](#config-files), or embed
+it in your config struct and decode with the library you already use:
 
 ```yaml
 theme:
@@ -166,6 +170,59 @@ presets (e.g. for a settings screen) and `ThemePreset` returns one as a
 
 For colour keys of your own, put them next to the `ThemeConfig` and parse
 them with `ParseStyle` (foreground) or `ParseBgStyle`.
+
+## Config files
+
+`LoadConfig` reads a YAML file into the app's config struct. Embed
+`Config` inline for the `theme` and `themes` keys, and set the defaults
+before loading: keys the file leaves out keep them. A missing or empty
+file is no error; a key the struct has no field for is, so typos show
+up, and errors name the file and line.
+
+```go
+type config struct {
+	gocuikit.Config `yaml:",inline"`
+	Refresh         int `yaml:"refresh"`
+}
+
+dir, err := gocuikit.ConfigDir("myapp") // $XDG_CONFIG_HOME/myapp or ~/.config/myapp
+if err != nil {
+	return err
+}
+cfg := config{Refresh: 2}
+if err := gocuikit.LoadConfig(filepath.Join(dir, "config.yml"), &cfg); err != nil {
+	return err
+}
+if err := cfg.LoadThemes(filepath.Join(dir, "themes")); err != nil {
+	return err
+}
+theme, err := cfg.ResolveTheme()
+```
+
+Users define their own themes under `themes`, or one per file in
+`themes/<name>.yml` (the `ThemeConfig` keys at the top level), and select
+one with `theme.preset` like a built-in. A theme can start from another
+(built-in or custom) through its own `preset`:
+
+```yaml
+# ~/.config/myapp/config.yml
+theme:
+  preset: mine
+  optionsTextColor: [yellow]   # still overrides the selected theme
+themes:
+  mine:
+    preset: nord
+    activeBorderColor: ["#ebcb8b", bold]
+```
+
+[examples/config](examples/config) is a commented config file with
+every theme key, and a theme in a file of its own; copy it to
+`~/.config/<app>/` to start from it.
+
+`ResolveTheme` reports, together, every key that does not parse (as
+`themes.mine: activeBorderColor: ...`), an unknown preset, themes that
+refer to each other in a loop, and a custom theme named like a built-in
+one (pick another name and start from it with `preset`).
 
 ## Testing your application
 

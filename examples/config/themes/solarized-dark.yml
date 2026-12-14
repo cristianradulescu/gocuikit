@@ -1,0 +1,11 @@
+# A theme in a file of its own: the theme keys at the top level, named
+# after the file. Select it with theme.preset: solarized-dark in config.yml.
+# Solarized, https://ethanschoonover.com/solarized/
+activeBorderColor: ["#268bd2", bold]
+inactiveBorderColor: ["#586e75"]
+optionsTextColor: ["#2aa198"]
+selectedLineBgColor: ["#073642"]
+inactiveViewSelectedLineBgColor: [bold]
+defaultFgColor: ["#839496"]
+dangerColor: ["#dc322f"]
+commandColor: ["#859900"]

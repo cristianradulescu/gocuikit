@@ -9,7 +9,10 @@ require (
 	github.com/rivo/uniseg v0.4.7
 )
 
-require github.com/gdamore/tcell/v2 v2.13.5
+require (
+	github.com/gdamore/tcell/v2 v2.13.5
+	go.yaml.in/yaml/v3 v3.0.5
+)
 
 require (
 	github.com/BurntSushi/toml v1.4.1-0.20240526193622-a339e1f7089c // indirect

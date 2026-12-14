@@ -1,0 +1,47 @@
+# Example config file for an app built on gocuikit.
+#
+# Copy it to the app's config directory: $XDG_CONFIG_HOME/<app>/config.yml,
+# or ~/.config/<app>/config.yml when XDG_CONFIG_HOME is not set. Every key
+# is optional; a key left out keeps its default. The app may add keys of
+# its own next to these.
+#
+# Colours: default, black, red, green, yellow, blue, magenta, cyan, white,
+# a 256-colour index ("208") or "#rrggbb" (needs a 24-bit colour terminal).
+# Attributes: bold, dim, italic, underline, blink, reverse, strikethrough.
+# Keys ending in BgColor set the background, the others the foreground.
+
+# The theme in use. preset names a built-in theme (catppuccin-latte,
+# catppuccin-frappe, catppuccin-macchiato, catppuccin-mocha, tokyonight,
+# tokyonight-storm, tokyonight-moon, tokyonight-day, dracula, gruvbox-dark,
+# nord) or one of your own below; the keys after it override that theme.
+theme:
+  preset: nord-warm
+  # activeBorderColor: [green, bold]        # frame and title of the focused view
+  # inactiveBorderColor: [default]          # frame and title of the other views
+  # optionsTextColor: [blue]                # key hints
+  # selectedLineBgColor: [blue]             # selected line of the focused view
+  # inactiveViewSelectedLineBgColor: [bold] # selected line of other views
+  # defaultFgColor: [default]               # text of views
+  # dangerColor: [red]                      # dangerous dialog choices
+  # commandColor: [cyan]                    # commands shown in dialogs
+
+# Your own themes, selected with theme.preset like a built-in one. A theme
+# can start from another one (built-in or yours) through its own preset.
+# Their names must differ from the built-in ones. Themes can also live in
+# files of their own: themes/<name>.yml next to this file.
+themes:
+  # Nord, with warmer accents.
+  nord-warm:
+    preset: nord
+    activeBorderColor: ["#ebcb8b", bold]
+    dangerColor: ["#d08770"]
+
+  # Basic colours only: works in any terminal.
+  plain:
+    activeBorderColor: [cyan, bold]
+    inactiveBorderColor: [default]
+    optionsTextColor: [yellow]
+    selectedLineBgColor: [reverse]
+    inactiveViewSelectedLineBgColor: [bold]
+    dangerColor: [red, bold]
+    commandColor: [green]
