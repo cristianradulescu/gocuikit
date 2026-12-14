@@ -1,6 +1,7 @@
 package gocuikit_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -106,4 +107,44 @@ func ExampleJoinStatus() {
 	// Output:
 	// 12 items      / filter  ? help
 	// 12 items    / filter
+}
+
+// An app reads the theme from its own config file, in lazygit's format,
+// with whatever decoder it uses (encoding/json here; a YAML or TOML library
+// works the same through the struct tags).
+func ExampleThemeConfig() {
+	var cfg struct {
+		Theme gocuikit.ThemeConfig `json:"theme"`
+	}
+	data := `{"theme": {"activeBorderColor": ["cyan", "bold"], "optionsTextColor": ["#5f87af"]}}`
+	if err := json.Unmarshal([]byte(data), &cfg); err != nil {
+		panic(err)
+	}
+	theme, err := cfg.Theme.Theme()
+	if err != nil {
+		panic(err) // names each key that does not parse
+	}
+	// theme.Apply(g) colours the frames; stack.Theme = theme styles the
+	// popups; theme.ApplyView(v) styles the app's own views.
+	fmt.Printf("%q\n", theme.Options.Render("? help"))
+	// Output:
+	// "\x1b[38;2;95;135;175m? help\x1b[0m"
+}
+
+// A built-in theme with one key overridden.
+func ExampleThemeNames() {
+	fmt.Println(gocuikit.ThemeNames())
+	theme, err := gocuikit.ThemeConfig{
+		Preset:            "tokyonight",
+		ActiveBorderColor: []string{"magenta", "bold"},
+	}.Theme()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("%q\n", theme.ActiveBorder.Render("focused"))
+	fmt.Printf("%q\n", theme.SelectedLine.Render("selected"))
+	// Output:
+	// [catppuccin-frappe catppuccin-latte catppuccin-macchiato catppuccin-mocha dracula gruvbox-dark nord tokyonight tokyonight-day tokyonight-moon tokyonight-storm]
+	// "\x1b[1;35mfocused\x1b[0m"
+	// "\x1b[48;2;40;52;87mselected\x1b[0m"
 }

@@ -23,6 +23,11 @@ pieces most lazygit-style tools end up writing themselves:
   grapheme clusters) and understand SGR styling: `Truncate`,
   `TruncateMiddle`, `Fit`, `PadRight`, `JoinStatus`, `WrapHanging`,
   `WrapStyled`, `IndentWrap`, `Chunk`, `Color`, `Bold`, `Dim`.
+- **Theme**: colours in lazygit's `gui.theme` format (`activeBorderColor:
+  [green, bold]`, `selectedLineBgColor: [blue]`, `"#rrggbb"`, ...), read
+  from the app's own config file into `ThemeConfig` and applied to the
+  frames, the app's views and the popups. Built-in presets: Catppuccin,
+  Tokyo Night, Dracula, Gruvbox, Nord. See [Theming](#theming).
 - **Odds and ends**: `FieldEditor` (single-line input), `MinSize` (terminal
   too small notice), `Background` (work off the UI goroutine), `Copy`
   (clipboard through wl-copy/xclip/xsel or OSC 52), and view helpers
@@ -97,6 +102,70 @@ if err := g.MainLoop(); err != nil && err != gocui.ErrQuit {
 
 More runnable examples are in [example_test.go](example_test.go) and in
 the package documentation (`go doc -all github.com/cristianradulescu/gocuikit`).
+
+## Theming
+
+`ThemeConfig` holds the colours as a config file has them, with yaml,
+json and toml tags; embed it in your config struct and decode with the
+library you already use:
+
+```yaml
+theme:
+  activeBorderColor: [green, bold]
+  inactiveBorderColor: [default]
+  optionsTextColor: [blue]
+  selectedLineBgColor: [blue]
+  inactiveViewSelectedLineBgColor: [bold]
+  defaultFgColor: [default]
+  dangerColor: [red]       # Dialog choices with Danger
+  commandColor: [cyan]     # Dialog choice Commands
+```
+
+Colours: `default`, `black`, `red`, `green`, `yellow`, `blue`, `magenta`,
+`cyan`, `white`, a 256-colour index (`"208"`) or `"#rrggbb"`. Attributes:
+`bold`, `dim`, `italic`, `underline`, `blink`, `reverse`,
+`strikethrough`. Keys ending in `BgColor` set the background. A key left
+out keeps its default (`DefaultTheme`: lazygit's, except a reverse-video
+selected line).
+
+```go
+theme, err := cfg.Theme.Theme() // the error names every bad key
+if err != nil {
+	return err
+}
+theme.Apply(g)       // frame and title colours, focused frame highlighted
+stack.Theme = theme  // Dialog, Prompt, Popup
+// in the layout, when a view is created:
+theme.ApplyView(v)   // text and selected-line colours
+// and for text you write into a view (titles and subtitles take no SGR):
+fmt.Fprint(status, theme.Options.Render(strings.Join(km.Hints("main"), "  ")))
+```
+
+### Built-in themes
+
+`preset` starts from a built-in theme; the other keys override it:
+
+```yaml
+theme:
+  preset: catppuccin-mocha
+  activeBorderColor: ["#f9e2af", bold]   # optional overrides
+```
+
+| Preset | Variants |
+|---|---|
+| Catppuccin | `catppuccin-latte`, `catppuccin-frappe`, `catppuccin-macchiato`, `catppuccin-mocha` |
+| Tokyo Night | `tokyonight` (night), `tokyonight-storm`, `tokyonight-moon`, `tokyonight-day` |
+| Others | `dracula`, `gruvbox-dark`, `nord` |
+
+The presets use `#rrggbb` colours, so the Gui needs
+`OutputMode: gocui.OutputTrue` and a terminal with 24-bit colour; they
+set no background, so pair a light preset (`catppuccin-latte`,
+`tokyonight-day`) with a light terminal profile. `ThemeNames` lists the
+presets (e.g. for a settings screen) and `ThemePreset` returns one as a
+`ThemeConfig` to copy from.
+
+For colour keys of your own, put them next to the `ThemeConfig` and parse
+them with `ParseStyle` (foreground) or `ParseBgStyle`.
 
 ## Testing your application
 

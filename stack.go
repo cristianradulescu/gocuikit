@@ -26,6 +26,9 @@ type Stack struct {
 	// place of g.SetCurrentView; apps use it to keep their own focus state.
 	// view is "" if nothing was focused when the first popup opened.
 	Refocus func(view string) error
+	// Theme styles Dialog, Prompt and Popup; nil means DefaultTheme.
+	// Set it before the first popup opens: views take it when created.
+	Theme *Theme
 
 	g      *gocui.Gui
 	open   []Component
@@ -34,6 +37,14 @@ type Stack struct {
 
 // NewStack returns an empty stack for g.
 func NewStack(g *gocui.Gui) *Stack { return &Stack{g: g} }
+
+// theme returns Theme, or DefaultTheme when it (or s) is nil.
+func (s *Stack) theme() *Theme {
+	if s == nil || s.Theme == nil {
+		return DefaultTheme()
+	}
+	return s.Theme
+}
 
 // Active reports whether any popup is open (for Keymap.Modal).
 func (s *Stack) Active() bool { return len(s.open) > 0 }

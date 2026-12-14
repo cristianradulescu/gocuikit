@@ -11,7 +11,8 @@ import (
 type Choice struct {
 	Label   string
 	Handler func() error
-	// Danger shows the choice in red (e.g. SIGKILL).
+	// Danger shows the choice in the theme's danger colour (default red),
+	// e.g. SIGKILL.
 	Danger bool
 	// Commands are shown below the choices while this one is selected,
 	// e.g. the exact command it runs.
@@ -111,6 +112,7 @@ func (d *Dialog) Lines(w int) []string {
 // render returns the lines and the index of the selected choice's line.
 func (d *Dialog) render(w int) ([]string, int) {
 	selLine := -1
+	theme := d.Stack.theme()
 	lines := make([]string, 0, len(d.body)+len(d.choices)+len(d.Footer)+2)
 	// Text lines get a one-cell margin on each side.
 	fit := func(l string) string {
@@ -134,10 +136,10 @@ func (d *Dialog) render(w int) ([]string, int) {
 			line := PadRight(choicePrefix(i)+label, w)
 			var codes []string
 			if c.Danger {
-				codes = append(codes, FgRed)
+				codes = append(codes, theme.Danger.Codes()...)
 			}
 			if i == d.selected {
-				codes = append(codes, "7") // reverse video
+				codes = append(codes, theme.SelectedLine.Codes()...)
 				selLine = len(lines)
 			}
 			lines = append(lines, Color(line, codes...))
@@ -145,7 +147,7 @@ func (d *Dialog) render(w int) ([]string, int) {
 		if cmds := d.choices[d.selected].Commands; len(cmds) > 0 {
 			lines = append(lines, "")
 			for _, c := range cmds {
-				lines = append(lines, Color(fit("$ "+c), FgCyan))
+				lines = append(lines, theme.Command.Render(fit("$ "+c)))
 			}
 		}
 	}
@@ -172,6 +174,7 @@ func (d *Dialog) Layout(g *gocui.Gui) error {
 	}
 	if created {
 		v.Wrap = false
+		d.Stack.theme().ApplyView(v)
 	}
 	v.Title = d.title
 	_, h := v.InnerSize()

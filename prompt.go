@@ -16,7 +16,8 @@ type Prompt struct {
 	// Place returns where the prompt goes on a maxX×maxY screen (a frame
 	// of height 2 holds one line). nil centers a box 60 cells wide.
 	Place func(maxX, maxY int) Rect
-	// Configure, if set, styles the view when it is created (e.g.
+	// Configure, if set, styles the view when it is created, after the
+	// Stack's theme (e.g.
 	// v.Frame = false for a prompt inside a status bar).
 	Configure func(v *gocui.View)
 
@@ -63,6 +64,7 @@ func (p *Prompt) Layout(g *gocui.Gui) error {
 	if created {
 		v.Title = p.Title
 		v.Editable = true
+		p.Stack.theme().ApplyView(v)
 		v.Editor = &FieldEditor{OnChange: func(v *gocui.View) {
 			p.text = v.TextArea.GetContent()
 			if p.OnChange != nil {

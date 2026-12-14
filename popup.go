@@ -12,7 +12,8 @@ type Popup struct {
 	Name  string
 	Title string
 	Stack *Stack
-	// Configure, if set, styles the view when it is created.
+	// Configure, if set, styles the view when it is created, after the
+	// Stack's theme.
 	Configure func(v *gocui.View)
 
 	text   string
@@ -55,6 +56,7 @@ func (p *Popup) Layout(g *gocui.Gui) error {
 	}
 	if created {
 		v.Wrap = false
+		p.Stack.theme().ApplyView(v)
 		if p.Configure != nil {
 			p.Configure(v)
 		}

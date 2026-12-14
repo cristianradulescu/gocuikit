@@ -15,6 +15,9 @@
 //   - Text helpers that understand SGR styling and measure wide characters:
 //     Truncate, Fit, PadRight, JoinStatus, WrapHanging, WrapStyled,
 //     IndentWrap, Chunk.
+//   - Theme: colours read from a config file in lazygit's gui.theme format
+//     (ThemeConfig), applied to frames, views and the Stack's popups;
+//     built-in presets (ThemeNames) such as catppuccin-mocha and tokyonight.
 //   - View helpers: Rect, Centered, SetView, DeleteView, IsUnknownView.
 //
 // Untrusted text is made safe in the termsafe subpackage, which does not
